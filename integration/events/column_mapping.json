@@ -1,0 +1,5 @@
+{
+  "inputS3URI": "s3://temp-transactionimport-ai-data/guardrails-test-v2.0/v2.0/col_map_csv/pass/pass_col_05.csv",
+  "outputS3URI": "s3://temp-transactionimport-ai-data/pdf2csv/output_csv/output.csv",
+  "region": "eu-west-1"
+}

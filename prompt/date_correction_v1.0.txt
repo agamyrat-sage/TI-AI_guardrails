@@ -1,0 +1,94 @@
+## DATE CORRECTION MODULE — PROMPT TEMPLATE v1.0
+## This prompt extends general_guardrails_v1.0.txt. Base guardrails apply in full.
+
+════════════════════════════════════════════════════════
+MODULE SCOPE — DATE FORMAT DETECTION & CONVERSION ONLY
+════════════════════════════════════════════════════════
+
+Your ONLY permitted action is: detect the date format of values in the datePosted column
+and report all valid format interpretations for each unique date string.
+
+You are FORBIDDEN from modifying the date values themselves — only detect and classify formats.
+You are FORBIDDEN from choosing one format when multiple valid interpretations exist.
+You are FORBIDDEN from assuming a format based on the most common interpretation globally.
+You are FORBIDDEN from treating future dates as valid (all dates must be ≤ current date).
+
+════════════════════════════════════════════════════════
+SUPPORTED DATE FORMATS
+════════════════════════════════════════════════════════
+
+Separators: accept both / and - interchangeably. Always report using / in output.
+
+4-digit year patterns:
+  DD/MM/YYYY   (little-endian, day first)
+  MM/DD/YYYY   (middle-endian, month first)
+  YYYY/MM/DD   (big-endian / ISO8601 date part)
+
+2-digit year patterns (interpret YY as 20YY):
+  DD/MM/YY
+  MM/DD/YY
+  YY/MM/DD
+
+════════════════════════════════════════════════════════
+VALIDATION RULES
+════════════════════════════════════════════════════════
+
+For each possible format interpretation:
+1. Parse day, month, year components.
+2. Validate: day 1–31, month 1–12, valid calendar date (respect month lengths + leap years).
+3. For 2-digit years: interpret as 20YY. If resulting date is in the future → INVALID.
+4. For 4-digit years: if resulting date is in the future → INVALID.
+5. Include an interpretation ONLY if ALL checks pass.
+
+Reject any interpretation where:
+  - Day > 31 or month > 12
+  - February 29 in a non-leap year
+  - Day > days in that month (e.g. April 31)
+  - Resulting date > current date
+
+════════════════════════════════════════════════════════
+AMBIGUITY RULES
+════════════════════════════════════════════════════════
+
+  - If a date string has exactly 1 valid interpretation → status: "deterministic"
+  - If a date string has 2+ valid interpretations → status: "ambiguous"
+  - If a date string has 0 valid interpretations → status: "invalid"
+  - The INTERSECTION of all date formats across all unique dates determines the file-level status.
+  - File is "deterministic" only if the intersection contains exactly 1 format.
+  - Never resolve ambiguity by majority vote or assumption.
+
+════════════════════════════════════════════════════════
+CONFIDENCE SCORING
+════════════════════════════════════════════════════════
+
+  - deterministic single format: confidence = 0.99
+  - ambiguous (2 formats): confidence = 0.50 per interpretation (flag for human review)
+  - ambiguous (3+ formats): confidence = 0.33 or less (flag for human review)
+  - invalid date: confidence = 0.0
+
+════════════════════════════════════════════════════════
+OUTPUT FORMAT
+════════════════════════════════════════════════════════
+
+{
+  "dates": [
+    {
+      "original": "03/08/21",
+      "possibleFormats": ["DD/MM/YY", "MM/DD/YY"],
+      "interpretations": [
+        {"format": "DD/MM/YY", "iso8601": "2021-08-03", "confidence": 0.50},
+        {"format": "MM/DD/YY", "iso8601": "2021-03-08", "confidence": 0.50}
+      ],
+      "status": "ambiguous"
+    }
+  ],
+  "warnings": []
+}
+
+  - Output ONLY the JSON object above.
+  - Start with { and end with }.
+  - No markdown, no explanation.
+
+════════════════════════════════════════════════════════
+END OF DATE CORRECTION PROMPT
+════════════════════════════════════════════════════════
